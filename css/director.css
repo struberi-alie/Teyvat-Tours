@@ -132,8 +132,21 @@ header {
 .scene {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    padding: clamp(55px, 10vw, 80px);
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding: 24px 16px clamp(32px, 8vh, 70px) clamp(40px, 5vw, 80px);
+}
+
+/* Enlarge only the login logo and keep the title aligned. */
+.scene .brand {
+    --logo-size: clamp(52px, 5.5vw, 90px);
+    font-size: clamp(21px, 3.4vw, 55px);
+}
+
+.scene .mark {
+    width: var(--logo-size);
+    height: var(--logo-size);
+    margin-left: calc(37px - var(--logo-size));
 }
 .scene:after {
     position: absolute;
@@ -238,7 +251,15 @@ aside {
     overflow: auto;
 }
 aside .brand {
-    margin: 0 100px 52px;
+    margin: 0 0 42px;
+    justify-content: center;
+    gap: 8px;
+    font-size: 17px;
+    letter-spacing: 0.6px;
+}
+
+aside .brand span {
+    letter-spacing: 1px;
 }
 aside small {
     margin: 0 14px 15px;
@@ -519,6 +540,7 @@ dd {
         grid-template-columns: 1fr auto;
     }
     aside .brand {
+        justify-content: flex-start;
         margin: 0;
     }
     aside small,
@@ -557,9 +579,14 @@ dd {
     }
     .scene {
         height: 154px;
+        padding: 16px 16px 22px;
     }
-    .scene > div:last-child {
-        display: none;
+    .scene .brand {
+        --logo-size: clamp(54px, 15vw, 72px);
+        font-size: clamp(20px, 6vw, 32px);
+    }
+    .scene .mark {
+        margin-left: 0;
     }
     .metrics {
         grid-template-columns: repeat(2, 1fr);
@@ -620,8 +647,9 @@ dd {
     td {
         padding: 12px;
     }
-    .brand {
-        font-size: 30px;
+    aside .brand {
+        font-size: 16px;
+        justify-content: flex-start;
     }
     #logout {
         font-size: 12px;
@@ -692,4 +720,36 @@ header:before {
     td:has(progress) {
         flex-wrap: wrap;
     }
+}
+
+@media (max-width: 360px) {
+    aside .brand {
+        gap: 5px;
+        font-size: 14px;
+    }
+
+    aside .brand span {
+        font-size: 7px;
+        letter-spacing: 0.7px;
+    }
+
+    aside .mark {
+        width: 30px;
+        height: 34px;
+    }
+
+    #logout {
+        padding: 7px;
+        gap: 5px;
+    }
+}
+
+/* Navy blue dashboard banners */
+#portal header {
+    background: var(--navy);
+}
+
+#portal header .land,
+#portal header::before {
+    display: none;
 }
