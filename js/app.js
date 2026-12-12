@@ -499,10 +499,10 @@ if (document.body.classList.contains('login-page')) {
         document.title = (register ? 'Register' : 'Log in') + ' | Teyvat Tours';
         document.querySelector('h1').textContent = register
             ? 'Create an account'
-            : 'Welcome back';
+            : 'Welcome to Teyvat Tours';
         document.querySelector('#intro').textContent = register
             ? 'Join Teyvat Tours to plan and manage your trips.'
-            : 'Log in to view your bookings and upcoming tours.';
+            : 'Log in to view your extraordinary places and exclusive deals.';
         document.querySelector('.primary span').textContent = register
             ? 'Create account'
             : 'Log in';
