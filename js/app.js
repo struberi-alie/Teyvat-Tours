@@ -475,7 +475,6 @@ document.querySelectorAll('[data-inline-form]').forEach(form => {
             form.querySelector('input:not([readonly]), select, textarea')?.focus();
         });
     });
-});
 
 
 /* CUSTOMER LOGIN AND REGISTRATION */
