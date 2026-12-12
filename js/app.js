@@ -361,3 +361,77 @@ document.querySelectorAll('[data-inline-form]').forEach(form => {
         form.querySelector('input:not([readonly]), select, textarea')?.focus();
     });
 });
+
+
+/* CUSTOMER LOGIN AND REGISTRATION */
+if (document.body.classList.contains('login-page')) {
+    const form = document.querySelector('form');
+    const statusBox = document.querySelector('output');
+    const password = document.querySelector('#password');
+
+    function showScreen() {
+        const register = location.hash === '#register';
+        form.reset();
+        statusBox.hidden = true;
+        document.querySelectorAll('[data-register]').forEach((row) => {
+            row.hidden = !register;
+            row.querySelector('input').disabled = !register;
+        });
+        document
+            .querySelectorAll('.eye')
+            .forEach((button) => setVisibility(button, false));
+        password.autocomplete = register ? 'new-password' : 'current-password';
+        document.title = (register ? 'Register' : 'Log in') + ' | Teyvat Tours';
+        document.querySelector('h1').textContent = register
+            ? 'Create an account'
+            : 'Welcome back';
+        document.querySelector('#intro').textContent = register
+            ? 'Join Teyvat Tours to plan and manage your trips.'
+            : 'Log in to view your bookings and upcoming tours.';
+        document.querySelector('.primary span').textContent = register
+            ? 'Create account'
+            : 'Log in';
+        document.querySelector('.switch span').textContent = register
+            ? 'Already have an account?'
+            : 'New to Teyvat Tours?';
+        const link = document.querySelector('.switch a');
+        link.href = register ? '#login' : '#register';
+        link.textContent = register ? 'Log in' : 'Create an account';
+    }
+
+    function setVisibility(button, visible) {
+        const input = button.previousElementSibling;
+        input.type = visible ? 'text' : 'password';
+        button.setAttribute('aria-pressed', String(visible));
+    }
+
+    document.querySelectorAll('.eye').forEach((button) => {
+        button.addEventListener('click', () => {
+            const input = button.previousElementSibling;
+            setVisibility(button, input.type === 'password');
+        });
+    });
+
+    form.addEventListener('input', () => {
+        statusBox.hidden = true;
+    });
+
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const confirmation = form.querySelector('#confirm');
+        if (!confirmation.disabled && confirmation.value !== password.value) {
+            statusBox.textContent =
+                'Passwords do not match. Please confirm your password again.';
+            statusBox.hidden = false;
+            confirmation.focus();
+            return;
+        }
+        // Frontend demo. When authentication is connected, redirect only on server success.
+        window.location.assign('index.html');
+    });
+    addEventListener('hashchange', () => {
+        showScreen();
+        form.querySelector('input:enabled').focus();
+    });
+    showScreen();
+}
