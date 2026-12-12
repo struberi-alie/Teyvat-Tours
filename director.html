@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Director login | Teyvat Tours</title>
+        <link rel="stylesheet" href="css/director.css" />
+        <script src="js/director.js" defer></script>
+    </head>
+    <body>
+        <main id="login">
+            <section class="scene">
+                <div class="brand"></div>
+
+            </section>
+            <section class="sign">
+                <form id="signin" novalidate>
+                    <small>DIRECTOR PORTAL</small>
+                    <h1>Welcome Back</h1>
+                    <p>Sign in to manage tours and bookings.</p>
+                    <label
+                        >Email address<input
+                            type="email"
+                            autocomplete="off"
+                            placeholder="director@example.com"
+                    /></label>
+                    <label
+                        >Password<span class="password"
+                            ><input
+                                id="secret"
+                                type="password"
+                                autocomplete="off"
+                                placeholder="Enter your password" /><button
+                                type="button"
+                                id="eye"
+                                aria-label="Show password"
+                            ></button></span
+                    ></label>
+                    <button class="primary">Log in &nbsp; →</button>
+                    <p class="note">
+                    </p>
+                </form>
+            </section>
+        </main>
+        <div id="portal" hidden>
+            <aside>
+                <div class="brand"></div>
+                <small>DIRECTOR PORTAL</small>
+                <nav aria-label="Director navigation"></nav>
+                <footer>
+                    <div class="identity">
+                        <b>L</b>
+                        <div>Lumine<span>Tour Director</span></div>
+                    </div>
+                    <a href="#login" id="logout">Sign out</a>
+                </footer>
+            </aside>
+            <main class="workspace">
+                <header>
+                    <div>
+                        <small>TEYVAT TOURS</small>
+                        <h1 id="title"></h1>
+                    </div>
+                </header>
+                <div id="content"></div>
+            </main>
+        </div>
+        <dialog aria-labelledby="dialogTitle"><form id="editor" novalidate></form></dialog>
+        <div role="status" id="toast" hidden></div>
+    </body>
+</html>
