@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Log in | Teyvat Tours</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="js/app.js" defer></script>
+  </head>
+  <body class="login-page">
+    <main>
+      <aside>
+        <img class="background-photo" src="assets/images/genshin.jpg" alt="" />
+        <a class="brand" href="index.html">
+          <img src="assets/images/tt-logo.png" width="44" height="48" alt="" />
+          <span>
+            TEYVAT TOURS
+            <small>SEVEN NATIONS. ONE JOURNEY.</small>
+          </span>
+        </a>
+        <div class="caption">TEYVAT TOURS</div>
+      </aside>
+      <section>
+        <a class="back" href="index.html">
+          <span aria-hidden="true">←</span>
+          Back to home
+        </a>
+        <article>
+          <div class="eyebrow">✦ &nbsp; TRAVELER ACCOUNT</div>
+          <h1>Welcome back</h1>
+          <p id="intro">Log in to view your bookings and upcoming tours.</p>
+          <form method="post">
+            <div data-register hidden>
+              <label for="name">Full name</label>
+              <div class="field">
+                <svg aria-hidden="true" class="icon" viewBox="0 0 24 24">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21a8 8 0 0 1 16 0" />
+                </svg>
+                <input
+                  id="name"
+                  type="text"
+                  autocomplete="name"
+                  placeholder="Enter your full name"
+                  required
+                  disabled
+                />
+              </div>
+            </div>
+            <div>
+              <label for="email">Email address</label>
+              <div class="field">
+                <svg aria-hidden="true" class="icon" viewBox="0 0 24 24">
+                  <rect x="2" y="4" width="20" height="16" rx="3" />
+                  <path d="m3 6 9 7 9-7" />
+                </svg>
+                <input
+                  id="email"
+                  type="email"
+                  autocomplete="username"
+                  placeholder="you@example.com"
+                  required
+                />
+              </div>
+            </div>
+            <div>
+              <label for="password">Password</label>
+              <div class="field">
+                <svg aria-hidden="true" class="icon" viewBox="0 0 24 24">
+                  <rect x="4" y="10" width="16" height="12" rx="3" />
+                  <path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2" />
+                </svg>
+                <input
+                  id="password"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Enter your password"
+                  required
+                />
+                <button
+                  class="eye"
+                  type="button"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  <svg aria-hidden="true" class="icon" viewBox="0 0 24 24">
+                    <path d="M2 12Q12-4 22 12Q12 28 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                    <line x1="3" y1="3" x2="21" y2="21" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div data-register hidden>
+              <label for="confirm">Confirm password</label>
+              <div class="field">
+                <svg aria-hidden="true" class="icon" viewBox="0 0 24 24">
+                  <rect x="4" y="10" width="16" height="12" rx="3" />
+                  <path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2" />
+                </svg>
+                <input
+                  id="confirm"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Repeat your password"
+                  required
+                  disabled
+                />
+                <button
+                  class="eye"
+                  type="button"
+                  aria-label="Show confirmation password"
+                  aria-pressed="false"
+                >
+                  <svg aria-hidden="true" class="icon" viewBox="0 0 24 24">
+                    <path d="M2 12Q12-4 22 12Q12 28 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                    <line x1="3" y1="3" x2="21" y2="21" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <label class="check" data-register hidden>
+              <input type="checkbox" required disabled />
+              <span>
+                I agree to the
+                <a href="terms.html" target="_blank" rel="noopener">Terms and Conditions</a>
+                and acknowledge the
+                <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.
+              </span>
+            </label>
+            <button class="primary" type="submit">
+              <span>Log in</span>
+              <span aria-hidden="true">→</span>
+            </button>
+            <output hidden role="status"></output>
+          </form>
+          <p class="switch">
+            <span>New to Teyvat Tours?</span>
+            <a href="#register">Create an account</a>
+          </p>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>
