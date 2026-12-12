@@ -11,6 +11,31 @@ function updateScrollLock() {
 }
 
 /* ==========================================================
+   SHARED NAME VALIDATION
+   Allows Unicode letters, spaces, commas, apostrophes,
+   hyphens, and periods. Requires at least one letter.
+   ========================================================== */
+function validateClientName(input) {
+    if (!input) return true;
+
+    const name = input.value.trim();
+    const validNamePattern = /^[\p{L}\p{M} ,.'’\-]+$/u;
+    const containsLetter = /\p{L}/u.test(name);
+
+    const isValid = name !== '' &&
+        validNamePattern.test(name) &&
+        containsLetter;
+
+    input.setCustomValidity(
+        isValid
+            ? ''
+            : 'Please enter a valid name using letters, spaces, commas, apostrophes, hyphens, and periods only. Numbers and other special characters are not permitted.'
+    );
+
+    return isValid;
+}
+
+/* ==========================================================
    BOOKING / CONTACT INQUIRY
    Contact Us and existing inquiry buttons open the same form.
    ========================================================== */
@@ -308,25 +333,83 @@ document.querySelectorAll('[data-inline-form]').forEach(form => {
     const acknowledgment = document.getElementById('form-acknowledgment');
     const adults = form.querySelector('#adults');
     const children = form.querySelector('#children');
+    const clientName = form.querySelector('[name="client_name"]');
+    const travelDate = form.querySelector('[name="travel_date"]');
     const submitButton = form.querySelector('[type="submit"]');
     let confirmed = false;
+    let isSubmitting = false;
 
     // Initial values remain zero; a request must include at least one traveler.
-    function validateTravelers() {
+   function validateTravelers() {
         if (!adults || !children) return;
-        const count = Number(adults.value) + Number(children.value);
-        adults.setCustomValidity(count > 0 ? '' : 'Please add at least one traveler.');
+
+        const adultCount = Number(adults.value);
+        const childCount = Number(children.value);
+        const totalTravelers = adultCount + childCount;
+
+        if (totalTravelers < 1) {
+            adults.setCustomValidity('Please add at least one traveler.');
+        } else if (adultCount < 1) {
+            adults.setCustomValidity(
+                'At least one adult is required. If a minor or minors need to travel without an adult, please submit an inquiry so our agency can review and manually handle your request.'
+            );
+        } else {
+            adults.setCustomValidity('');
+        }
     }
+
+
+    clientName?.addEventListener('input', () => validateClientName(clientName));
+
+    // Set today's date as the earliest selectable travel date.
+    function validateTravelDate() {
+        if (!travelDate) return;
+
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+
+        const today = `${year}-${month}-${day}`;
+
+        travelDate.min = today;
+
+        if (!travelDate.value) {
+            travelDate.setCustomValidity('');
+        } else if (travelDate.value < today) {
+            travelDate.setCustomValidity(
+                'Please select today or a future travel date.'
+            );
+        } else {
+            travelDate.setCustomValidity('');
+        }
+    }
+
+    travelDate?.addEventListener('input', validateTravelDate);
+    travelDate?.addEventListener('change', validateTravelDate);
+
+    validateTravelDate();
 
     adults?.addEventListener('input', validateTravelers);
     children?.addEventListener('input', validateTravelers);
+
     validateTravelers();
 
-    form.addEventListener('submit', event => {
+
+   form.addEventListener('submit', event => {
         event.preventDefault();
+
+        if (isSubmitting) return;
+
+        validateClientName(clientName);
         validateTravelers();
+        validateTravelDate();
+
         if (!form.reportValidity()) return;
+
+        isSubmitting = true;
         confirmed = false;
+
         if (confirmation) {
             confirmation.showModal();
         } else {
@@ -335,30 +418,62 @@ document.querySelectorAll('[data-inline-form]').forEach(form => {
     });
 
     confirmation?.querySelector('[data-cancel-request]').addEventListener('click', () => {
+        isSubmitting = false;
+        confirmed = false;
         confirmation.close();
         submitButton.focus();
     });
 
     // Escape has the same effect as Cancel; it never confirms the request.
-    confirmation?.addEventListener('cancel', () => { confirmed = false; });
-
-    confirmation?.querySelector('[data-confirm-request]').addEventListener('click', () => {
-        if (confirmed) return;
-        confirmed = true;
-        confirmation.close();
-        acknowledgment.showModal();
+    confirmation?.addEventListener('cancel', () => {
+        confirmed = false;
+        isSubmitting = false;
     });
 
-    acknowledgment.querySelector('[data-finish-request]').addEventListener('click', () => {
+    confirmation?.querySelector('[data-confirm-request]')?.addEventListener('click', async () => {
+        if (confirmed) return;
+
+        confirmed = true;
+        confirmation.close();
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'Unable to submit your booking.');
+            }
+
+            acknowledgment.showModal();
+
+        } catch (error) {
+            confirmed = false;
+            isSubmitting = false;
+            alert(error.message || 'Something went wrong. Please try again.');
+        }
+    });
+
+    acknowledgment?.querySelector('[data-finish-request]')?.addEventListener('click', () => {
         acknowledgment.close();
     });
 
     // Closing a completed acknowledgment begins a fresh form with 0 / 0 counts.
-    acknowledgment.addEventListener('close', () => {
-        form.reset();
-        confirmed = false;
-        validateTravelers();
-        form.querySelector('input:not([readonly]), select, textarea')?.focus();
+        acknowledgment?.addEventListener('close', () => {
+            form.reset();
+            validateClientName(clientName);
+            validateTravelDate();
+            confirmed = false;
+            isSubmitting = false;
+            validateTravelers();
+            form.querySelector('input:not([readonly]), select, textarea')?.focus();
+        });
     });
 });
 
