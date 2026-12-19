@@ -41,6 +41,8 @@
                     </div>
                 </div>
                 <a class="tt-nav-link" href="about.html">About Us</a>
+                <a class="tt-nav-link" href="my-booking.html">My Booking</a>
+                <a class="tt-nav-link" href="login.html">Log in</a>
                 <a class="tt-nav-link tt-contact" href="#inquiry">Contact Us <span aria-hidden="true">✦</span></a>
             </nav>
         </header>
@@ -65,6 +67,35 @@
 <!-- Package cards -->
             <section class="packages" id="packages">
                 <h2 class="section-label">TOUR PACKAGES</h2>
+
+<!-- PACKAGE FILTERS: Options and results are filled in by js/customer.js -->
+                <form class="package-filters embedded-form" id="package-filters" aria-label="Filter tour packages">
+                    <div class="field">
+                        <label for="filter-region">Destination region</label>
+                        <select id="filter-region" name="region"><option value="">All of Teyvat</option></select>
+                    </div>
+                    <div class="field">
+                        <label for="filter-from">Departs from</label>
+                        <input id="filter-from" name="from" type="date">
+                    </div>
+                    <div class="field">
+                        <label for="filter-to">Departs until</label>
+                        <input id="filter-to" name="to" type="date">
+                    </div>
+                    <div class="field">
+                        <label for="filter-travelers">Slots needed</label>
+                        <input id="filter-travelers" name="travelers" type="number" min="1" max="99" placeholder="Any">
+                    </div>
+                    <div class="field">
+                        <label for="filter-addon">Optional add-on</label>
+                        <select id="filter-addon" name="addon"><option value="">Any add-on</option></select>
+                    </div>
+                    <div class="filter-actions">
+                        <label><input type="checkbox" name="available"> Available only</label>
+                        <button class="cv-link" type="reset">Clear filters</button>
+                    </div>
+                    <p class="filter-result" id="filter-result" role="status"></p>
+                </form>
                 <div class="package-stack">
 <!-- MONDSTADT TOUR CARD -->
                     <article class="package-theme-mondstadt package-card" data-search="Mondstadt THE CITY OF FREEDOM EXPEDITION Cider Lake Windrise Grand Cathedral">
@@ -420,7 +451,8 @@
         </footer>
 
 <!-- JAVASCRIPT -->
-        <script src="js/app.js">
-        </script>
+        <script src="js/app.js"></script>
+        <script src="js/tours-data.js"></script>
+        <script src="js/customer.js"></script>
     </body>
 </html>

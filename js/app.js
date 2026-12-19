@@ -164,10 +164,11 @@ function updateActiveNavigation() {
 
     $('#ttDestinationToggle')?.classList.toggle('is-active', destinationIsActive);
 
-    // About Us has its own active state, without highlighting a destination.
-    const aboutLink = $('.tt-navigation a[href="about.html"]');
-    aboutLink?.removeAttribute('aria-current');
-    if (currentPage === 'about.html') aboutLink?.setAttribute('aria-current', 'page');
+    // Pages outside the destination list have their own active state.
+    $$('.tt-navigation > a').forEach(link => {
+        link.removeAttribute('aria-current');
+        if (link.getAttribute('href') === currentPage) link.setAttribute('aria-current', 'page');
+    });
 }
 
 // Build the dropdown from one HTML template, without duplicating markup.
@@ -271,7 +272,7 @@ initializeNavigation();
 
     const siteDirectory = new URL('.', window.location.href);
     const returnPages = new Set([
-        'index.html', 'about.html',
+        'index.html', 'about.html', 'my-booking.html',
         ...destinations.map(destination => `${destination.slug}.html`)
     ]);
     const legalPages = new Set(['privacy.html', 'terms.html']);
@@ -328,13 +329,37 @@ initializeNavigation();
    Cancel/Escape preserves input. Done resets the form for a new request.
    Connect a backend before using the acknowledgment as a real receipt.
 */
+async function sendBooking(form) {
+    let response;
+    let result;
+
+    try {
+        response = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: {
+                'Accept': 'application/json'
+            }
+        });
+        result = await response.json();
+    } catch {
+        // Lets the UI be checked on a local computer without PHP or the database.
+        if (['', 'localhost', '127.0.0.1'].includes(window.location.hostname)) return { preview: true };
+        throw new Error('Unable to reach the booking service. Please try again.');
+    }
+
+    if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Unable to submit your booking.');
+    }
+    return result;
+}
+
 document.querySelectorAll('[data-inline-form]').forEach(form => {
     const confirmation = document.getElementById('form-confirmation');
     const acknowledgment = document.getElementById('form-acknowledgment');
     const adults = form.querySelector('#adults');
     const children = form.querySelector('#children');
     const clientName = form.querySelector('[name="client_name"]');
-    const travelDate = form.querySelector('[name="travel_date"]');
     const submitButton = form.querySelector('[type="submit"]');
     let confirmed = false;
     let isSubmitting = false;
@@ -353,6 +378,10 @@ document.querySelectorAll('[data-inline-form]').forEach(form => {
             adults.setCustomValidity(
                 'At least one adult is required. If a minor or minors need to travel without an adult, please submit an inquiry so our agency can review and manually handle your request.'
             );
+        } else if (totalTravelers > CustomerView.maximumSlots()) {
+            adults.setCustomValidity(
+                `Only ${CustomerView.maximumSlots()} slot(s) are left for this departure. Please reduce the number of travelers or choose another date.`
+            );
         } else {
             adults.setCustomValidity('');
         }
@@ -361,39 +390,10 @@ document.querySelectorAll('[data-inline-form]').forEach(form => {
 
     clientName?.addEventListener('input', () => validateClientName(clientName));
 
-    // Set today's date as the earliest selectable travel date.
-    function validateTravelDate() {
-        if (!travelDate) return;
-
-        const now = new Date();
-        const year = now.getFullYear();
-        const month = String(now.getMonth() + 1).padStart(2, '0');
-        const day = String(now.getDate()).padStart(2, '0');
-
-        const today = `${year}-${month}-${day}`;
-
-        travelDate.min = today;
-
-        if (!travelDate.value) {
-            travelDate.setCustomValidity('');
-        } else if (travelDate.value < today) {
-            travelDate.setCustomValidity(
-                'Please select today or a future travel date.'
-            );
-        } else {
-            travelDate.setCustomValidity('');
-        }
-    }
-
-    travelDate?.addEventListener('input', validateTravelDate);
-    travelDate?.addEventListener('change', validateTravelDate);
-
-    validateTravelDate();
-
     adults?.addEventListener('input', validateTravelers);
     children?.addEventListener('input', validateTravelers);
-
-    validateTravelers();
+    // The limit depends on the selected departure.
+    form.addEventListener('change', validateTravelers);
 
 
    form.addEventListener('submit', event => {
@@ -403,7 +403,6 @@ document.querySelectorAll('[data-inline-form]').forEach(form => {
 
         validateClientName(clientName);
         validateTravelers();
-        validateTravelDate();
 
         if (!form.reportValidity()) return;
 
@@ -411,6 +410,7 @@ document.querySelectorAll('[data-inline-form]').forEach(form => {
         confirmed = false;
 
         if (confirmation) {
+            CustomerView.showReview(confirmation.querySelector('[data-booking-review]'));
             confirmation.showModal();
         } else {
             acknowledgment.showModal();
@@ -437,20 +437,8 @@ document.querySelectorAll('[data-inline-form]').forEach(form => {
         confirmation.close();
 
         try {
-            const response = await fetch(form.action, {
-                method: 'POST',
-                body: new FormData(form),
-                headers: {
-                    'Accept': 'application/json'
-                }
-            });
-
-            const result = await response.json();
-
-            if (!response.ok || !result.success) {
-                throw new Error(result.message || 'Unable to submit your booking.');
-            }
-
+            const result = await sendBooking(form);
+            CustomerView.completeBooking(acknowledgment.querySelector('[data-booking-receipt]'), result);
             acknowledgment.showModal();
 
         } catch (error) {
@@ -468,7 +456,6 @@ document.querySelectorAll('[data-inline-form]').forEach(form => {
         acknowledgment?.addEventListener('close', () => {
             form.reset();
             validateClientName(clientName);
-            validateTravelDate();
             confirmed = false;
             isSubmitting = false;
             validateTravelers();
