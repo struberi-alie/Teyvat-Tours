@@ -11,7 +11,6 @@
         <main id="login">
             <section class="scene">
                 <div class="brand"></div>
-
             </section>
             <section class="sign">
                 <form id="signin" novalidate>
@@ -21,24 +20,27 @@
                     <label
                         >Email address<input
                             type="email"
-                            autocomplete="off"
+                            name="email"
+                            autocomplete="username"
                             placeholder="director@example.com"
+                            required
                     /></label>
                     <label
                         >Password<span class="password"
                             ><input
                                 id="secret"
+                                name="password"
                                 type="password"
-                                autocomplete="off"
-                                placeholder="Enter your password" /><button
+                                autocomplete="current-password"
+                                placeholder="Enter your password"
+                                required /><button
                                 type="button"
                                 id="eye"
                                 aria-label="Show password"
                             ></button></span
                     ></label>
-                    <button class="primary">Log in &nbsp; →</button>
-                    <p class="note">
-                    </p>
+                    <button class="primary" type="submit">Log in &nbsp; →</button>
+                    <p class="note" id="loginError"></p>
                 </form>
             </section>
         </main>

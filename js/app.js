@@ -417,11 +417,55 @@ document.querySelectorAll('[data-inline-form]').forEach(form => {
         }
     });
 
-    confirmation?.querySelector('[data-cancel-request]').addEventListener('click', () => {
-        isSubmitting = false;
-        confirmed = false;
+    confirmation?.querySelector('[data-confirm-request]')?.addEventListener('click', async () => {
+        if (confirmed) return;
+
+        confirmed = true;
         confirmation.close();
-        submitButton.focus();
+
+        try {
+            const formData = new FormData(form);
+            const termsCheckbox = form.querySelector('#agree-terms');
+            if (termsCheckbox) {
+                formData.set('agree_terms', termsCheckbox.checked ? '1' : '0');
+            }
+
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'Accept': 'application/json'
+                },
+                credentials: 'same-origin'
+            });
+
+            const result = await response.json().catch(() => ({}));
+
+            if (response.status === 401 && result.requires_login) {
+                confirmed = false;
+                isSubmitting = false;
+                const returnTo = encodeURIComponent(`${getCurrentPage()}#booking`);
+                const goLogin = window.confirm(
+                    (result.message || 'Please log in before submitting a booking.') +
+                    '\n\nGo to the login page now?'
+                );
+                if (goLogin) {
+                    window.location.assign(`login.html?returnTo=${returnTo}`);
+                }
+                return;
+            }
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'Unable to submit your booking.');
+            }
+
+            acknowledgment.showModal();
+
+        } catch (error) {
+            confirmed = false;
+            isSubmitting = false;
+            alert(error.message || 'Something went wrong. Please try again.');
+        }
     });
 
     // Escape has the same effect as Cancel; it never confirms the request.
@@ -482,11 +526,49 @@ if (document.body.classList.contains('login-page')) {
     const form = document.querySelector('form');
     const statusBox = document.querySelector('output');
     const password = document.querySelector('#password');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const siteDirectory = new URL('.', window.location.href);
+    const allowedReturnPages = new Set([
+        'index.html', 'about.html',
+        ...destinations.map(destination => `${destination.slug}.html`)
+    ]);
+    let pendingMessage = '';
+    let pendingIsError = false;
+
+    function getSafeReturnUrl() {
+        const raw = new URLSearchParams(window.location.search).get('returnTo');
+        if (!raw) return 'index.html';
+        try {
+            const url = new URL(raw, siteDirectory);
+            if (url.protocol !== siteDirectory.protocol ||
+                url.origin !== siteDirectory.origin ||
+                !url.pathname.startsWith(siteDirectory.pathname)) return 'index.html';
+            const filename = url.pathname.slice(siteDirectory.pathname.length) || 'index.html';
+            return allowedReturnPages.has(filename)
+                ? filename + url.search + url.hash
+                : 'index.html';
+        } catch {
+            return 'index.html';
+        }
+    }
+
+    function showStatus(message, isError = true) {
+        statusBox.textContent = message;
+        statusBox.dataset.state = isError ? 'error' : 'success';
+        statusBox.hidden = false;
+    }
 
     function showScreen() {
         const register = location.hash === '#register';
         form.reset();
-        statusBox.hidden = true;
+
+        if (pendingMessage) {
+            showStatus(pendingMessage, pendingIsError);
+            pendingMessage = '';
+        } else {
+            statusBox.hidden = true;
+        }
+
         document.querySelectorAll('[data-register]').forEach((row) => {
             row.hidden = !register;
             row.querySelector('input').disabled = !register;
@@ -530,19 +612,60 @@ if (document.body.classList.contains('login-page')) {
         statusBox.hidden = true;
     });
 
-    form.addEventListener('submit', (event) => {
+    form.addEventListener('submit', async (event) => {
         event.preventDefault();
-        const confirmation = form.querySelector('#confirm');
-        if (!confirmation.disabled && confirmation.value !== password.value) {
-            statusBox.textContent =
-                'Passwords do not match. Please confirm your password again.';
-            statusBox.hidden = false;
-            confirmation.focus();
+        const register = location.hash === '#register';
+        const nameInput = form.querySelector('#name');
+        const emailInput = form.querySelector('#email');
+        const confirmInput = form.querySelector('#confirm');
+        const termsInput = form.querySelector('.check input[type="checkbox"]');
+
+        if (register && confirmInput.value !== password.value) {
+            showStatus('Passwords do not match. Please confirm your password again.', true);
+            confirmInput.focus();
             return;
         }
-        // Frontend demo. When authentication is connected, redirect only on server success.
-        window.location.assign('index.html');
+
+        const formData = new FormData();
+        formData.set('email', emailInput.value.trim());
+        formData.set('password', password.value);
+        if (register) {
+            formData.set('full_name', nameInput.value.trim());
+            formData.set('confirm_password', confirmInput.value);
+            formData.set('terms_accepted', termsInput?.checked ? '1' : '0');
+        }
+
+        const endpoint = register ? 'register.php' : 'user_login.php';
+        submitBtn.disabled = true;
+
+        try {
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                body: formData,
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin'
+            });
+            const result = await response.json().catch(() => ({}));
+
+            if (!response.ok || !result.success) {
+                showStatus(result.message || 'Authentication failed. Please try again.', true);
+                return;
+            }
+
+            if (register) {
+                pendingMessage = result.message || 'Account created successfully. You can now log in.';
+                pendingIsError = false;
+                location.hash = '#login';
+            } else {
+                window.location.assign(getSafeReturnUrl());
+            }
+        } catch {
+            showStatus('Unable to reach the server. Please try again.', true);
+        } finally {
+            submitBtn.disabled = false;
+        }
     });
+
     addEventListener('hashchange', () => {
         showScreen();
         form.querySelector('input:enabled').focus();
