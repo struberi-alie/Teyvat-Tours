@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>My Booking — Teyvat Tours</title>
+        <link rel="stylesheet" href="css/style.css">
+    </head>
+    <body class="my-booking-page">
+        <!-- NAV BAR -->
+        <header class="tt-header">
+            <a class="tt-brand" href="index.html" aria-label="Teyvat Tours home">
+                <img class="tt-brand-mark" src="assets/images/tt-logo.png" alt="" aria-hidden="true">
+                <span>TEYVAT TOURS <small>SEVEN NATIONS. ONE JOURNEY.</small></span>
+            </a>
+            <button class="tt-menu-toggle" id="ttMenuToggle" type="button" aria-expanded="false" aria-controls="ttNavigation" aria-label="Open navigation">
+                <span aria-hidden="true">☰</span>
+            </button>
+
+            <nav class="tt-navigation" id="ttNavigation" aria-label="Main navigation">
+                <div class="tt-destinations" id="ttDestinations">
+                    <button class="tt-nav-link tt-destination-toggle" id="ttDestinationToggle" type="button" aria-expanded="false" aria-controls="ttDestinationPanel">Destinations <span class="tt-chevron" aria-hidden="true"></span></button>
+                    <div class="tt-panel" id="ttDestinationPanel" hidden>
+                        <div class="tt-panel-heading">
+                            <span>EXPLORE TEYVAT</span>
+                        </div>
+                        <p class="tt-panel-intro">Seven nations. Where will you wander?</p>
+                        <ul class="tt-region-list" id="destinationList"></ul>
+
+                        <template id="destinationTemplate">
+                            <li>
+                                <a class="tt-region">
+                                    <span class="tt-emblem"><img alt=""></span>
+                                    <span><strong data-destination-name=""></strong> <small data-destination-description=""></small></span>
+                                    <span class="tt-arrow" aria-hidden="true">↗</span>
+                                </a>
+                            </li>
+                        </template>
+                        <a class="tt-all-tours" href="index.html#packages">View all tour packages <span aria-hidden="true">→</span></a>
+                    </div>
+                </div>
+                <a class="tt-nav-link" href="about.html">About Us</a>
+                <a class="tt-nav-link" href="my-booking.html">My Booking</a>
+                <a class="tt-nav-link" href="login.html">Log in</a>
+                <a class="tt-nav-link tt-contact" href="index.html#inquiry">Contact Us <span aria-hidden="true">✦</span></a>
+            </nav>
+        </header>
+
+        <main>
+            <!-- BOOKING LOOKUP: Results are drawn by js/customer.js -->
+            <section class="inline-form-section" aria-labelledby="lookup-title">
+                <div class="trip-inner my-booking-layout">
+                    <header class="booking-intro">
+                        <p class="eyebrow">Your journey so far</p>
+                        <h1 id="lookup-title">My Booking</h1>
+                        <p>Enter your reference number to check your booking status, payment deadline, and passenger details.</p>
+                    </header>
+                    <form class="embedded-form lookup-form" id="lookup-form">
+                        <div class="field">
+                            <label for="reference">Reference number</label>
+                            <input id="reference" name="reference" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. TT-1042" required>
+                        </div>
+                        <button class="action-button" type="submit">Check status</button>
+                    </form>
+                    <p id="lookup-message" role="status"></p>
+                    <div id="booking-result"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- SITE FOOTER: Tagline, legal links, and social media links -->
+        <footer class="site-footer" id="about">
+            <p class="footer-tagline">Seven nations. Endless journey. One unforgettable adventure.</p>
+            <div class="footer-bottom">
+                <div class="legal">
+                    <span>©2026 TeyvatTours</span>
+                    <a href="privacy.html">Privacy</a>
+                    <a href="terms.html">Terms and Conditions</a>
+                </div>
+                <div class="socials" aria-label="Social media and email">
+                    <img src="assets/images/fb.svg" alt="Facebook" width="24" height="24">
+                    <img src="assets/images/ig.svg" alt="Instagram" width="24" height="24">
+                    <img src="assets/images/email.svg" alt="Email" width="24" height="24">
+                </div>
+            </div>
+        </footer>
+        <script src="js/app.js"></script>
+        <script src="js/tours-data.js"></script>
+        <script src="js/customer.js"></script>
+    </body>
+</html>
