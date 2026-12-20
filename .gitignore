@@ -1,3 +1,4 @@
 .env
 .vscode/
 config/super_secret.php
+db.local.php
