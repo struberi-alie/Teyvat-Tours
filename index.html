@@ -399,6 +399,54 @@
                     <button class="action-button" type="button" data-finish-request autofocus>Done</button>
                 </div>
             </dialog>
+           
+            <!-- LOGIN REQUIRED DIALOG -->
+            <dialog class="form-preview" id="login-required-dialog"
+                aria-labelledby="login-required-title"
+                aria-describedby="login-required-description">
+
+                <p class="eyebrow">TEYVAT TOURS</p>
+
+                <h2 id="login-required-title">Login Required</h2>
+
+                <p id="login-required-description">
+                    Please log in to your traveler account before submitting a booking.
+                </p>
+
+                <div class="message-actions">
+                    <button class="action-button" type="button" id="go-to-login">
+                        Go to Login
+                    </button>
+
+                    <button class="action-button message-cancel" type="button" id="cancel-login">
+                        Cancel
+                    </button>
+                </div>
+            </dialog>
+
+            <!-- LOGOUT CONFIRMATION DIALOG -->
+            <dialog class="form-preview" id="logout-confirm-dialog"
+                aria-labelledby="logout-confirm-title"
+                aria-describedby="logout-confirm-description">
+
+                <p class="eyebrow">TEYVAT TOURS</p>
+
+                <h2 id="logout-confirm-title">Leaving So Soon?</h2>
+
+                <p id="logout-confirm-description">
+                    Are you sure you want to log out of your traveler account?
+                </p>
+
+                <div class="message-actions">
+                    <button class="action-button" type="button" id="confirm-logout">
+                        Yes, Log Out
+                    </button>
+
+                    <button class="action-button message-cancel" type="button" id="cancel-logout">
+                        Stay Logged In
+                    </button>
+                </div>
+            </dialog>
             </section>
         </main>
 
