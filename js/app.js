@@ -260,11 +260,63 @@ function initializeNavigation() {
 
 initializeNavigation();
 
-/* ==========================================================
-   PRIVACY AND TERMS RETURN LINKS
+/* SHARED ACCOUNT DIALOGS
+   Add missing dialogs to pages that use the shared app.js. */
+function initializeAccountDialogs() {
+    if (!document.getElementById('login-required-dialog')) {
+        document.body.insertAdjacentHTML('beforeend', `
+            <dialog class="form-preview" id="login-required-dialog"
+                aria-labelledby="login-required-title"
+                aria-describedby="login-required-description">
+
+                <p class="eyebrow">TEYVAT TOURS</p>
+                <h2 id="login-required-title">Login Required</h2>
+                <p id="login-required-description">
+                    Please log in to your traveler account before submitting a booking.
+                </p>
+
+                <div class="message-actions">
+                    <button class="action-button" type="button" id="go-to-login">
+                        Go to Login
+                    </button>
+                    <button class="action-button message-cancel" type="button" id="cancel-login">
+                        Cancel
+                    </button>
+                </div>
+            </dialog>
+        `);
+    }
+
+    if (!document.getElementById('logout-confirm-dialog')) {
+        document.body.insertAdjacentHTML('beforeend', `
+            <dialog class="form-preview" id="logout-confirm-dialog"
+                aria-labelledby="logout-confirm-title"
+                aria-describedby="logout-confirm-description">
+
+                <p class="eyebrow">TEYVAT TOURS</p>
+                <h2 id="logout-confirm-title">Leaving So Soon?</h2>
+                <p id="logout-confirm-description">
+                    Are you sure you want to log out of your traveler account?
+                </p>
+
+                <div class="message-actions">
+                    <button class="action-button" type="button" id="confirm-logout">
+                        Yes, Log Out
+                    </button>
+                    <button class="action-button message-cancel" type="button" id="cancel-logout">
+                        Stay Logged In
+                    </button>
+                </div>
+            </dialog>
+        `);
+    }
+}
+
+initializeAccountDialogs();
+
+/* PRIVACY AND TERMS RETURN LINKS
    Carry the source page in the link so Back also works when
-   HTML files are opened directly, without a server referrer.
-   ========================================================== */
+   HTML files are opened directly, without a server referrer.*/
 (function initializeLegalNavigation() {
     // Booking owns the close buttons when Terms is inside its overlay.
     if (window.self !== window.top) return;
@@ -322,6 +374,101 @@ initializeNavigation();
     window.addEventListener('hashchange', updateLegalLinks);
 })();
 
+/* CUSTOMER ACCOUNT NAVIGATION
+   Displays Login for guests and Logout for authenticated users. */
+async function initializeCustomerNavigation() {
+    const nav = document.getElementById('ttNavigation');
+    if (!nav) return;
+
+    try {
+        const response = await fetch('session_status.php', {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: {
+                'Accept': 'application/json'
+            }
+        });
+
+        if (!response.ok) throw new Error('Unable to check customer session.');
+
+        const data = await response.json();
+
+        if (!data.success) throw new Error('Invalid session response.');
+
+        if (data.logged_in) {
+            const userLabel = document.createElement('span');
+            userLabel.className = 'tt-nav-link';
+            userLabel.textContent = `Hi, ${data.user.full_name}`;
+
+            const logoutButton = document.createElement('button');
+            logoutButton.type = 'button';
+            logoutButton.className = 'tt-nav-link';
+            logoutButton.textContent = 'Logout';
+
+            logoutButton.addEventListener('click', () => {
+                const logoutDialog = document.getElementById('logout-confirm-dialog');
+                const confirmLogoutButton = document.getElementById('confirm-logout');
+                const cancelLogoutButton = document.getElementById('cancel-logout');
+
+                if (!logoutDialog || !confirmLogoutButton || !cancelLogoutButton) {
+                    console.error('Logout confirmation dialog not found.');
+                    return;
+                }
+
+                confirmLogoutButton.onclick = async () => {
+                    logoutDialog.close();
+                    confirmLogoutButton.disabled = true;
+                    logoutButton.disabled = true;
+
+                    try {
+                        const logoutResponse = await fetch('user_logout.php', {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: {
+                                'Accept': 'application/json'
+                            }
+                        });
+
+                        const result = await logoutResponse.json();
+
+                        if (!logoutResponse.ok || !result.success) {
+                            throw new Error(result.message || 'Logout failed.');
+                        }
+
+                        window.location.reload();
+
+                    } catch (error) {
+                        alert(error.message);
+                        logoutButton.disabled = false;
+                        confirmLogoutButton.disabled = false;
+                    }
+                };
+
+                cancelLogoutButton.onclick = () => {
+                    logoutDialog.close();
+                };
+
+                logoutDialog.showModal();
+            });
+
+                 nav.append(userLabel, logoutButton);
+
+        } else {
+            const loginLink = document.createElement('a');
+            loginLink.className = 'tt-nav-link';
+            loginLink.href = 'login.html';
+            loginLink.textContent = 'Login';
+
+            nav.appendChild(loginLink);
+        }
+
+    } catch (error) {
+        console.error('Customer navigation error:', error);
+    }
+}
+
+initializeCustomerNavigation();
+
 /* INLINE FORM CONFIRMATION
    Booking: validate -> confirmation -> acknowledgment.
    Inquiry: validate -> acknowledgment.
@@ -338,6 +485,67 @@ document.querySelectorAll('[data-inline-form]').forEach(form => {
     const submitButton = form.querySelector('[type="submit"]');
     let confirmed = false;
     let isSubmitting = false;
+
+     // Temporarily preserve booking details while the customer logs in.
+    const bookingStorageKey = 'teyvatToursPendingBooking';
+    const isBookingForm = form.id === 'booking-form';
+
+    function saveBookingDetails() {
+        if (!isBookingForm) return;
+
+        const savedFields = {};
+
+        form.querySelectorAll('[name]').forEach(field => {
+            if (field.type === 'submit' || field.type === 'button') return;
+            if (field.type === 'checkbox') return;
+
+            if (field.type === 'radio') {
+                if (field.checked) {
+                    savedFields[field.name] = field.value;
+                }
+                return;
+            }
+
+            savedFields[field.name] = field.value;
+        });
+
+        sessionStorage.setItem(
+            bookingStorageKey,
+            JSON.stringify(savedFields)
+        );
+    }
+
+    function restoreBookingDetails() {
+        if (!isBookingForm) return;
+
+        const savedData = sessionStorage.getItem(bookingStorageKey);
+        if (!savedData) return;
+
+        try {
+            const savedFields = JSON.parse(savedData);
+
+            Object.entries(savedFields).forEach(([name, value]) => {
+                const fields = form.querySelectorAll(`[name="${name}"]`);
+
+                fields.forEach(field => {
+                    if (field.type === 'radio') {
+                        field.checked = field.value === value;
+                    } else {
+                        field.value = value;
+                    }
+                });
+            });
+
+            validateClientName(clientName);
+            validateTravelDate();
+            validateTravelers();
+
+        } catch (error) {
+            console.error('Unable to restore booking details:', error);
+        }
+    }
+
+    restoreBookingDetails();
 
     // Initial values remain zero; a request must include at least one traveler.
    function validateTravelers() {
@@ -417,6 +625,12 @@ document.querySelectorAll('[data-inline-form]').forEach(form => {
         }
     });
 
+    confirmation?.querySelector('[data-cancel-request]')?.addEventListener('click', () => {
+    confirmation.close();
+    confirmed = false;
+    isSubmitting = false;
+    });
+
     confirmation?.querySelector('[data-confirm-request]')?.addEventListener('click', async () => {
         if (confirmed) return;
 
@@ -444,19 +658,44 @@ document.querySelectorAll('[data-inline-form]').forEach(form => {
             if (response.status === 401 && result.requires_login) {
                 confirmed = false;
                 isSubmitting = false;
+
+                const loginDialog = document.getElementById('login-required-dialog');
+                const goLoginButton = document.getElementById('go-to-login');
+                const cancelLoginButton = document.getElementById('cancel-login');
+
                 const returnTo = encodeURIComponent(`${getCurrentPage()}#booking`);
-                const goLogin = window.confirm(
-                    (result.message || 'Please log in before submitting a booking.') +
-                    '\n\nGo to the login page now?'
-                );
-                if (goLogin) {
-                    window.location.assign(`login.html?returnTo=${returnTo}`);
+
+                if (loginDialog && goLoginButton && cancelLoginButton) {
+                    goLoginButton.onclick = () => {
+                        saveBookingDetails();
+                        loginDialog.close();
+                        window.location.assign(`login.html?returnTo=${returnTo}`);
+                    };
+
+                    cancelLoginButton.onclick = () => {
+                        loginDialog.close();
+                    };
+
+                    loginDialog.showModal();
+                } else {
+                    const goLogin = window.confirm(
+                        'Please log in before submitting a booking.\n\nGo to the login page now?'
+                    );
+
+                    if (goLogin) {
+                        window.location.assign(`login.html?returnTo=${returnTo}`);
+                    }
                 }
+
                 return;
             }
 
             if (!response.ok || !result.success) {
                 throw new Error(result.message || 'Unable to submit your booking.');
+            }
+
+            if (isBookingForm) {
+                sessionStorage.removeItem(bookingStorageKey);
             }
 
             acknowledgment.showModal();
@@ -472,36 +711,6 @@ document.querySelectorAll('[data-inline-form]').forEach(form => {
     confirmation?.addEventListener('cancel', () => {
         confirmed = false;
         isSubmitting = false;
-    });
-
-    confirmation?.querySelector('[data-confirm-request]')?.addEventListener('click', async () => {
-        if (confirmed) return;
-
-        confirmed = true;
-        confirmation.close();
-
-        try {
-            const response = await fetch(form.action, {
-                method: 'POST',
-                body: new FormData(form),
-                headers: {
-                    'Accept': 'application/json'
-                }
-            });
-
-            const result = await response.json();
-
-            if (!response.ok || !result.success) {
-                throw new Error(result.message || 'Unable to submit your booking.');
-            }
-
-            acknowledgment.showModal();
-
-        } catch (error) {
-            confirmed = false;
-            isSubmitting = false;
-            alert(error.message || 'Something went wrong. Please try again.');
-        }
     });
 
     acknowledgment?.querySelector('[data-finish-request]')?.addEventListener('click', () => {
@@ -520,6 +729,67 @@ document.querySelectorAll('[data-inline-form]').forEach(form => {
         });
     });
 
+/* HOMEPAGE INQUIRY FORM SUBMISSION */
+const inquiryForm = $('#inquiry-form');
+
+if (inquiryForm) {
+    const acknowledgment = $('#form-acknowledgment');
+    const finishButton = acknowledgment?.querySelector('[data-finish-request]');
+    const submitButton = inquiryForm.querySelector('[type="submit"]');
+
+    let isSubmitting = false;
+
+    inquiryForm.addEventListener('submit', async event => {
+        event.preventDefault();
+
+        if (isSubmitting) return;
+        if (!inquiryForm.reportValidity()) return;
+
+        isSubmitting = true;
+        submitButton.disabled = true;
+
+        try {
+            const response = await fetch(inquiryForm.action, {
+                method: 'POST',
+                body: new FormData(inquiryForm),
+                headers: {
+                    'Accept': 'application/json'
+                },
+                credentials: 'same-origin'
+            });
+
+            const result = await response.json().catch(() => ({}));
+
+            if (!response.ok || !result.success) {
+                throw new Error(
+                    result.message || 'Unable to submit your inquiry.'
+                );
+            }
+
+            acknowledgment.showModal();
+
+        } catch (error) {
+            isSubmitting = false;
+            submitButton.disabled = false;
+
+            alert(error.message || 'Something went wrong. Please try again.');
+        }
+    });
+
+    finishButton?.addEventListener('click', () => {
+        acknowledgment.close();
+    });
+
+    acknowledgment?.addEventListener('close', () => {
+        inquiryForm.reset();
+
+        inquiryForm.querySelector('[name="client_name"]')
+            ?.setCustomValidity('');
+
+        isSubmitting = false;
+        submitButton.disabled = false;
+    });
+}
 
 /* CUSTOMER LOGIN AND REGISTRATION */
 if (document.body.classList.contains('login-page')) {
